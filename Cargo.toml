@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = ["crates/puddle-core", "crates/puddle"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+too_many_lines = "warn"
+missing_errors_doc = "deny"
+missing_panics_doc = "deny"
+doc_markdown = "warn"
+doc_paragraphs_missing_punctuation = "warn"
+too_long_first_doc_paragraph = "warn"
+doc_link_with_quotes = "warn"
+doc_broken_link = "warn"
+doc_link_code = "warn"
+doc_comment_double_space_linebreaks = "warn"
+
+[workspace.lints.rustdoc]
+unescaped_backticks = "warn"
+missing_crate_level_docs = "warn"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
