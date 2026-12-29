@@ -51,12 +51,7 @@ pub fn luma(red: u8, green: u8, blue: u8) -> f64 {
     0.299 * f64::from(red) + 0.587 * f64::from(green) + 0.114 * f64::from(blue)
 }
 
-/// Returns the physical pixels to read for a [`ScreenColor`]: top, right, bottom, left.
-///
-/// `position` is the top left corner of the mascot in logical pixels.
-/// `scale` is the number of physical pixels per logical pixel.
-#[must_use]
-pub fn sample_points(position: Point, scale: f64) -> [(i32, i32); 4] {
+fn sample_points(position: Point, scale: f64) -> [(i32, i32); 4] {
     let center = position.offset(MASCOT_SIZE / 2.0, MASCOT_SIZE / 2.0);
     let physical = |dx: f64, dy: f64| {
         let point = center.offset(dx * SAMPLE_DISTANCE, dy * SAMPLE_DISTANCE);
