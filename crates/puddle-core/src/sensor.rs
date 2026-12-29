@@ -135,4 +135,19 @@ mod tests {
             [(240, 345), (285, 390), (240, 435), (195, 390)]
         );
     }
+
+    // 色を読む範囲は、4点を囲む矩形で、4点の位置はその矩形の中の位置で返される。
+    #[test]
+    fn sample_area_is_the_rectangle_around_the_four_points() {
+        assert_eq!(
+            sample_area(Point::new(100.0, 200.0), 1.5),
+            SampleArea {
+                left: 195,
+                top: 345,
+                width: 91,
+                height: 91,
+                points: [(45, 0), (90, 45), (45, 90), (0, 45)],
+            }
+        );
+    }
 }
