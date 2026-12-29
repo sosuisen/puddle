@@ -70,6 +70,37 @@ pub fn sample_points(position: Point, scale: f64) -> [(i32, i32); 4] {
     ]
 }
 
+/// The square of physical pixels to copy from the screen for a [`ScreenColor`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SampleArea {
+    /// The left edge of the square on the screen.
+    pub left: i32,
+    /// The top edge of the square on the screen.
+    pub top: i32,
+    /// The width of the square.
+    pub width: i32,
+    /// The height of the square.
+    pub height: i32,
+    /// The pixels to read, counted from the left top corner of the square: top, right, bottom, left.
+    pub points: [(i32, i32); 4],
+}
+
+/// Returns the area of the screen that holds the four pixels to read for a [`ScreenColor`].
+///
+/// `position` is the top left corner of the mascot in logical pixels.
+/// `scale` is the number of physical pixels per logical pixel.
+#[must_use]
+pub fn sample_area(position: Point, scale: f64) -> SampleArea {
+    let [top, right, bottom, left] = sample_points(position, scale);
+    SampleArea {
+        left: left.0,
+        top: top.1,
+        width: right.0 - left.0 + 1,
+        height: bottom.1 - top.1 + 1,
+        points: [top, right, bottom, left].map(|(x, y)| (x - left.0, y - top.1)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
