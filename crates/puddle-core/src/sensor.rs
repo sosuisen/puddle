@@ -181,4 +181,19 @@ mod tests {
             }
         );
     }
+
+    // 表示倍率が1のとき、色を読む範囲は61pxの正方形である。
+    #[test]
+    fn sample_area_is_sixty_one_pixels_wide_at_scale_one() {
+        assert_eq!(
+            sample_area(Point::new(0.0, 0.0), 1.0),
+            SampleArea {
+                left: 30,
+                top: 30,
+                width: 61,
+                height: 61,
+                points: [(30, 0), (60, 30), (30, 60), (0, 30)],
+            }
+        );
+    }
 }
