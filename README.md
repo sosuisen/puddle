@@ -1,8 +1,7 @@
 # Puddle
 
-Puddle is a desktop mascot. It is an amoeba that lives on your screen.
-It walks around, sleeps in bright places, and looks for light in dark places.
-It never looks at you.
+A puddle that lives on your desktop.
+It walks on the screen, sleeps in bright places, and looks for a bright place in dark places.
 
 ## Run
 
