@@ -20,7 +20,7 @@ pub use geometry::{Point, Size};
 pub use mascot::Mascot;
 pub use mode::Mode;
 pub use random::Random;
-pub use sensor::{ScreenColor, luma, sample_points};
+pub use sensor::{SampleArea, ScreenColor, luma, sample_area};
 pub use state::State;
 
 /// The width and the height of the mascot's square, in logical pixels.

@@ -29,10 +29,14 @@ impl Screen {
 
 #[cfg(windows)]
 mod os {
-    use puddle_core::{Point, ScreenColor, luma, sample_points};
+    use puddle_core::{Point, SampleArea, ScreenColor, luma, sample_area};
     use windows::Win32::{
         Foundation::POINT,
-        Graphics::Gdi::{CLR_INVALID, GetDC, GetPixel, HDC, ReleaseDC},
+        Graphics::Gdi::{
+            BitBlt, CLR_INVALID, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC,
+            DeleteObject, GetDC, GetPixel, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONULL,
+            MonitorFromPoint, ReleaseDC, SRCCOPY, SelectObject,
+        },
         UI::WindowsAndMessaging::GetCursorPos,
     };
 
@@ -48,10 +52,17 @@ mod os {
     }
 
     pub(super) fn color_around(position: Point, scale: f64) -> ScreenColor {
-        let screen = unsafe { GetDC(None) };
+        let area = sample_area(position, scale);
         let [top, right, bottom, left] =
-            sample_points(position, scale).map(|(x, y)| brightness(screen, x, y));
-        unsafe { ReleaseDC(None, screen) };
+            Snapshot::take(&area).map_or([UNREADABLE_BRIGHTNESS; 4], |snapshot| {
+                area.points.map(|(x, y)| {
+                    if is_on_a_monitor(area.left + x, area.top + y) {
+                        snapshot.brightness(x, y)
+                    } else {
+                        UNREADABLE_BRIGHTNESS
+                    }
+                })
+            });
         ScreenColor {
             top,
             right,
@@ -60,13 +71,64 @@ mod os {
         }
     }
 
-    fn brightness(screen: HDC, x: i32, y: i32) -> f64 {
-        let color = unsafe { GetPixel(screen, x, y) };
-        if color.0 == CLR_INVALID {
-            return UNREADABLE_BRIGHTNESS;
+    fn is_on_a_monitor(x: i32, y: i32) -> bool {
+        !unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONULL) }.is_invalid()
+    }
+
+    struct Snapshot {
+        memory: HDC,
+        bitmap: HBITMAP,
+        previous: HGDIOBJ,
+    }
+
+    impl Snapshot {
+        fn take(area: &SampleArea) -> Option<Self> {
+            let screen = unsafe { GetDC(None) };
+            let snapshot = unsafe {
+                let memory = CreateCompatibleDC(Some(screen));
+                let bitmap = CreateCompatibleBitmap(screen, area.width, area.height);
+                let previous = SelectObject(memory, bitmap.into());
+                Self {
+                    memory,
+                    bitmap,
+                    previous,
+                }
+            };
+            let copied = unsafe {
+                BitBlt(
+                    snapshot.memory,
+                    0,
+                    0,
+                    area.width,
+                    area.height,
+                    Some(screen),
+                    area.left,
+                    area.top,
+                    SRCCOPY,
+                )
+            };
+            unsafe { ReleaseDC(None, screen) };
+            copied.ok().map(|()| snapshot)
         }
-        let [red, green, blue, _] = color.0.to_le_bytes();
-        luma(red, green, blue)
+
+        fn brightness(&self, x: i32, y: i32) -> f64 {
+            let color = unsafe { GetPixel(self.memory, x, y) };
+            if color.0 == CLR_INVALID {
+                return UNREADABLE_BRIGHTNESS;
+            }
+            let [red, green, blue, _] = color.0.to_le_bytes();
+            luma(red, green, blue)
+        }
+    }
+
+    impl Drop for Snapshot {
+        fn drop(&mut self) {
+            unsafe {
+                SelectObject(self.memory, self.previous);
+                let _ = DeleteObject(self.bitmap.into());
+                let _ = DeleteDC(self.memory);
+            }
+        }
     }
 }
 

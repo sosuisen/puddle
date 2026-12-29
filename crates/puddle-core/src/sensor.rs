@@ -51,12 +51,7 @@ pub fn luma(red: u8, green: u8, blue: u8) -> f64 {
     0.299 * f64::from(red) + 0.587 * f64::from(green) + 0.114 * f64::from(blue)
 }
 
-/// Returns the physical pixels to read for a [`ScreenColor`]: top, right, bottom, left.
-///
-/// `position` is the top left corner of the mascot in logical pixels.
-/// `scale` is the number of physical pixels per logical pixel.
-#[must_use]
-pub fn sample_points(position: Point, scale: f64) -> [(i32, i32); 4] {
+fn sample_points(position: Point, scale: f64) -> [(i32, i32); 4] {
     let center = position.offset(MASCOT_SIZE / 2.0, MASCOT_SIZE / 2.0);
     let physical = |dx: f64, dy: f64| {
         let point = center.offset(dx * SAMPLE_DISTANCE, dy * SAMPLE_DISTANCE);
@@ -68,6 +63,37 @@ pub fn sample_points(position: Point, scale: f64) -> [(i32, i32); 4] {
         physical(0.0, 1.0),
         physical(-1.0, 0.0),
     ]
+}
+
+/// The square of physical pixels to copy from the screen for a [`ScreenColor`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SampleArea {
+    /// The left edge of the square on the screen.
+    pub left: i32,
+    /// The top edge of the square on the screen.
+    pub top: i32,
+    /// The width of the square.
+    pub width: i32,
+    /// The height of the square.
+    pub height: i32,
+    /// The pixels to read, counted from the left top corner of the square: top, right, bottom, left.
+    pub points: [(i32, i32); 4],
+}
+
+/// Returns the area of the screen that holds the four pixels to read for a [`ScreenColor`].
+///
+/// `position` is the top left corner of the mascot in logical pixels.
+/// `scale` is the number of physical pixels per logical pixel.
+#[must_use]
+pub fn sample_area(position: Point, scale: f64) -> SampleArea {
+    let [top, right, bottom, left] = sample_points(position, scale);
+    SampleArea {
+        left: left.0,
+        top: top.1,
+        width: right.0 - left.0 + 1,
+        height: bottom.1 - top.1 + 1,
+        points: [top, right, bottom, left].map(|(x, y)| (x - left.0, y - top.1)),
+    }
 }
 
 #[cfg(test)]
@@ -133,6 +159,36 @@ mod tests {
         assert_eq!(
             sample_points(Point::new(100.0, 200.0), 1.5),
             [(240, 345), (285, 390), (240, 435), (195, 390)]
+        );
+    }
+
+    // 色を読む範囲は、4点を囲む矩形で、4点の位置はその矩形の中の位置で返される。
+    #[test]
+    fn sample_area_is_the_rectangle_around_the_four_points() {
+        assert_eq!(
+            sample_area(Point::new(100.0, 200.0), 1.5),
+            SampleArea {
+                left: 195,
+                top: 345,
+                width: 91,
+                height: 91,
+                points: [(45, 0), (90, 45), (45, 90), (0, 45)],
+            }
+        );
+    }
+
+    // 表示倍率が1のとき、色を読む範囲は61pxの正方形である。
+    #[test]
+    fn sample_area_is_sixty_one_pixels_wide_at_scale_one() {
+        assert_eq!(
+            sample_area(Point::new(0.0, 0.0), 1.0),
+            SampleArea {
+                left: 30,
+                top: 30,
+                width: 61,
+                height: 61,
+                points: [(30, 0), (60, 30), (30, 60), (0, 30)],
+            }
         );
     }
 }
