@@ -1,0 +1,5 @@
+timeout_multiplier = 2.0
+
+# The puddle crate is the Freya shell. No ordinary test can run it.
+# `cargo cov` skips the same crate. See .cargo/config.toml.
+exclude_globs = ["crates/puddle/**"]

@@ -1,0 +1,19 @@
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"
+
+# `cargo cov` measures the test coverage with cargo-llvm-cov. It prints a table per file.
+# `cargo cov --html` writes a browsable report to target/llvm-cov/html/.
+#
+# Below 90% of the lines, `cargo cov` fails.
+#
+# Only the puddle-core crate is measured. The puddle crate is the Freya shell.
+# It was left out on 2026-12-29, because no ordinary test can run it:
+# it opens a window, draws on the screen, and reads the screen and the cursor from the OS.
+# cargo-mutants skips the same crate. See .cargo/mutants.toml.
+[alias]
+cov = [
+    "llvm-cov",
+    "--no-rustc-wrapper",
+    "-p", "puddle-core",
+    "--fail-under-lines", "90",
+]

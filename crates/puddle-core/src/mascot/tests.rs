@@ -544,3 +544,13 @@ fn a_smaller_screen_keeps_the_mascot_inside() {
     mascot.set_screen_size(Size::new(800.0, 400.0));
     assert_eq!(mascot.position(), Point::new(680.0, 280.0));
 }
+
+// 入った時刻と同じ時刻の動きでは、速さを測らない。
+#[test]
+fn a_move_at_the_same_instant_as_the_enter_does_not_count_as_fast() {
+    let mut mascot = mascot(0.4);
+    mascot.pointer_entered(ms(1000), Point::new(900.0, 530.0));
+    mascot.pointer_moved(ms(1000), Point::new(950.0, 530.0));
+    mascot.pointer_moved(ms(2000), Point::new(951.0, 530.0));
+    assert_eq!(mascot.state(), State::Happy);
+}
