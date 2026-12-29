@@ -213,6 +213,18 @@ mod tests {
         assert!(widest < 40.0, "widest {widest}");
     }
 
+    // 横のゆらぎは、歩いた時間のノイズに、振れ幅15と経過時間を掛けた大きさである。
+    #[test]
+    fn wobble_follows_the_noise_of_the_walking_time() {
+        let mut movement = Movement::new(SCREEN, 42);
+        movement.destination = Some(Point::new(1800.0, 480.0));
+        movement.update(0.5);
+        let noise = Noise2D::new(42).at(0.25, 0.0);
+        assert!(noise.abs() > 0.1);
+        assert!((movement.position().x - 922.5).abs() < 1e-9);
+        assert!((movement.position().y - (480.0 + noise * 15.0 * 0.5)).abs() < 1e-9);
+    }
+
     // 目的地を通り過ぎない。
     #[test]
     fn update_does_not_pass_the_destination() {
@@ -242,6 +254,8 @@ mod tests {
         assert_eq!(movement.position(), Point::new(900.0, 480.0));
         movement.destination = Some(Point::new(903.0, 480.0));
         assert!(!movement.has_arrived());
+        movement.update(0.01);
+        assert!(movement.position().x > 900.0);
     }
 
     // 画面の大きさが変わると、位置が新しい画面の中に収められる。

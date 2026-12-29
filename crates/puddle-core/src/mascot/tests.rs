@@ -1,5 +1,8 @@
 use super::*;
-use crate::{amoeba::Stroke, random::testing::Fixed};
+use crate::{
+    amoeba::Stroke,
+    random::testing::{Fixed, Script},
+};
 
 const BRIGHT: ScreenColor = ScreenColor::uniform(200.0);
 const DARK: ScreenColor = ScreenColor::uniform(0.0);
@@ -90,6 +93,15 @@ fn looks_where_it_walks() {
         panic!("a walking mascot has line eyes");
     };
     assert!(from.x < 45.0);
+    run(&mut mascot, 7820, 13_000);
+    assert_eq!(mascot.state(), State::Idle);
+    assert_eq!(mascot.pose(ms(13_000)).gaze, (0.0, 0.0));
+}
+
+// 乱数が違えば、体のゆらぎ方が違う。
+#[test]
+fn different_random_numbers_give_different_shapes() {
+    assert_ne!(mascot(0.4).frame(ms(0)).body, mascot(0.6).frame(ms(0)).body);
 }
 
 // 休憩モードで30秒たつと寝る。
@@ -553,4 +565,24 @@ fn a_move_at_the_same_instant_as_the_enter_does_not_count_as_fast() {
     mascot.pointer_moved(ms(1000), Point::new(950.0, 530.0));
     mascot.pointer_moved(ms(2000), Point::new(951.0, 530.0));
     assert_eq!(mascot.state(), State::Happy);
+}
+
+// 引き返すのは、乱数が0.5未満のときだけである。
+#[test]
+fn a_random_number_of_exactly_a_half_does_not_turn_back() {
+    let script = Script(vec![0.4, 0.4, 0.0, 0.4, 0.4, 0.5]);
+    let mut mascot = Mascot::new(Size::new(1920.0, 1080.0), script);
+    for time in (0..=3400).step_by(STEP) {
+        mascot.frame(ms(time));
+    }
+    for time in [3500, 4000, 4500] {
+        mascot.frame(ms(time));
+        mascot.sense(ms(time), DARK);
+    }
+    assert_eq!(mascot.mode(), Mode::Explore);
+    let at_switch = mascot.position();
+    for time in (4500..=5500).step_by(STEP) {
+        mascot.frame(ms(time));
+    }
+    assert!(mascot.position().x < at_switch.x - 30.0);
 }

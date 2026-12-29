@@ -15,4 +15,12 @@ pub(crate) mod testing {
             self.0
         }
     }
+
+    pub(crate) struct Script(pub Vec<f64>);
+
+    impl Random for Script {
+        fn unit(&mut self) -> f64 {
+            self.0.remove(0)
+        }
+    }
 }

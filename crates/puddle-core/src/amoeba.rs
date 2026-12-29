@@ -279,20 +279,51 @@ mod tests {
     // 体の曲線は、点をなめらかにつなぐ（制御点が前後の点の差の6分の1だけ離れる）。
     #[test]
     fn body_curves_join_the_points_smoothly() {
-        let figure = still().figure(&pose(State::Idle));
-        let first = figure.body.curves[0];
-        let last = figure.body.curves[9];
-        let second = figure.body.curves[1];
-        let expected1 = figure.body.start.offset(
-            (first.end.x - figure.body.curves[8].end.x) / 6.0,
-            (first.end.y - figure.body.curves[8].end.y) / 6.0,
-        );
-        assert!(close(first.control1, expected1));
-        let expected2 = first.end.offset(
-            -(second.end.x - last.end.x) / 6.0,
-            -(second.end.y - last.end.y) / 6.0,
-        );
-        assert!(close(first.control2, expected2));
+        let mut amoeba = Amoeba::new(7);
+        amoeba.advance(30.0);
+        let body = amoeba.figure(&pose(State::Idle)).body;
+        let point = |index: usize| body.curves[(index + 9) % 10].end;
+        for (index, curve) in body.curves.iter().enumerate() {
+            let (before, from, to, after) = (
+                point(index + 9),
+                point(index),
+                point(index + 1),
+                point(index + 2),
+            );
+            assert!((curve.control1.x - (from.x + (to.x - before.x) / 6.0)).abs() < 1e-9);
+            assert!((curve.control1.y - (from.y + (to.y - before.y) / 6.0)).abs() < 1e-9);
+            assert!((curve.control2.x - (to.x - (after.x - from.x) / 6.0)).abs() < 1e-9);
+            assert!((curve.control2.y - (to.y - (after.y - from.y) / 6.0)).abs() < 1e-9);
+        }
+    }
+
+    // 輪郭の点は、時間とともに流れるノイズの分だけ、半径の方向にずれる。
+    #[test]
+    fn body_points_are_pushed_along_the_radius_by_the_drifting_noise() {
+        let mut amoeba = Amoeba::new(7);
+        amoeba.set_noise(8.0, 1.5);
+        amoeba.advance(30.0);
+        let body = amoeba
+            .figure(&Pose {
+                scale_x: 1.2,
+                scale_y: 0.8,
+                ..pose(State::Idle)
+            })
+            .body;
+        let noise = Noise2D::new(7);
+        let mut bumps = Vec::new();
+        for index in 0..10 {
+            let angle = f64::from(index) / 10.0 * TAU;
+            let bump = noise.at(angle.cos() + 0.45, angle.sin() + 0.45) * 8.0;
+            let expected = Point::new(
+                60.0 + angle.cos() * (48.0 + bump),
+                60.0 + angle.sin() * (32.0 + bump),
+            );
+            let actual = body.curves[(index as usize + 9) % 10].end;
+            assert!(close(actual, expected), "point {index}");
+            bumps.push(bump);
+        }
+        assert!(bumps.iter().any(|bump| bump.abs() > 1.0));
     }
 
     // 体の横と縦の倍率が、輪郭の半径に反映される。

@@ -86,10 +86,11 @@ mod tests {
         assert_eq!(color.brightness(), 80.0);
     }
 
-    // 最も明るい方向が選ばれる。
+    // 最も明るい方向が選ばれる。同じ明るさなら、上、右、下、左の順で先のものが選ばれる。
     #[test]
     fn brightest_direction_points_to_the_brightest_side() {
         let dark = ScreenColor::uniform(10.0);
+        assert_eq!(dark.brightest_direction(), (0.0, -1.0));
         assert_eq!(
             ScreenColor { top: 50.0, ..dark }.brightest_direction(),
             (0.0, -1.0)
