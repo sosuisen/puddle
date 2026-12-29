@@ -346,9 +346,7 @@ impl<R: Random> Mascot<R> {
     fn gaze(&self) -> (f64, f64) {
         let position = self.movement.position();
         match self.movement.destination() {
-            Some(destination)
-                if self.state == State::Walking && position.distance_to(destination) > 1.0 =>
-            {
+            Some(destination) if self.state == State::Walking => {
                 let distance = position.distance_to(destination);
                 (
                     (destination.x - position.x) / distance,
