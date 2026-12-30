@@ -1,23 +1,27 @@
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
 use freya::{prelude::*, winit::dpi::LogicalPosition};
-use puddle_core::{Figure, Mascot, Mode, Point, Random};
+use puddle_core::{Figure, Load, Mascot, Mode, Point, Random, Work};
 
 use crate::{
     draw::{draw, snore_typeface},
     screen::{self, Screen},
+    watch::{self, CpuMeter, Marks, timed},
 };
 
 const SENSE_INTERVAL: Duration = Duration::from_millis(500);
 const SCREEN_CHECK_INTERVAL: Duration = Duration::from_secs(5);
+const LOAD_PERIOD: Duration = Duration::from_secs(60);
 const FORCE_SLEEP_KEY: &str = "s";
 
 pub(crate) struct Puddle {
     pub(crate) screen: Rc<Cell<Option<Screen>>>,
+    pub(crate) marks: Arc<Marks>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -38,15 +42,19 @@ impl Random for Dice {
 struct Life {
     mascot: Rc<RefCell<Mascot<Dice>>>,
     screen: Rc<Cell<Option<Screen>>>,
+    load: Rc<RefCell<Load>>,
+    marks: Arc<Marks>,
     born: Instant,
 }
 
 impl Life {
-    fn new(screen: Rc<Cell<Option<Screen>>>) -> Self {
+    fn new(screen: Rc<Cell<Option<Screen>>>, marks: Arc<Marks>) -> Self {
         let size = screen.get().unwrap_or_default().size;
         Self {
             mascot: Rc::new(RefCell::new(Mascot::new(size, Dice(fastrand::Rng::new())))),
             screen,
+            load: Rc::new(RefCell::new(Load::new(LOAD_PERIOD))),
+            marks,
             born: Instant::now(),
         }
     }
@@ -77,10 +85,17 @@ impl Life {
         let mut known_screen = self.screen();
         let mut next_sense = Duration::ZERO;
         let mut next_screen_check = Duration::ZERO;
+        let mut cpu = CpuMeter::start();
         loop {
+            self.marks.requested();
             window.request_redraw();
             ticker.tick().await;
+            self.marks.ticked();
             let now = self.now();
+            let report = self.load.borrow_mut().frame(now);
+            if let Some(report) = report {
+                watch::log_load(&report, &mut cpu);
+            }
             if now >= next_screen_check {
                 next_screen_check = now + SCREEN_CHECK_INTERVAL;
                 self.check_screen();
@@ -92,16 +107,18 @@ impl Life {
             }
             if now >= next_sense {
                 next_sense = now + SENSE_INTERVAL;
-                let color = screen::color_around(mascot.position(), known_screen.scale);
+                let color = timed(&self.load, Work::Sense, || {
+                    screen::color_around(mascot.position(), known_screen.scale)
+                });
                 mascot.sense(now, color);
             }
             if let Some(cursor) = screen::cursor(known_screen.scale) {
                 mascot.pointer_dragged(now, cursor);
             }
-            let figure = mascot.frame(now);
+            let figure = timed(&self.load, Work::Step, || mascot.frame(now));
             if placed != Some(mascot.position()) {
                 placed = Some(mascot.position());
-                place_window(mascot.position());
+                self.place_window(mascot.position());
             }
             scene.set(Some(Scene {
                 figure,
@@ -118,17 +135,23 @@ impl Life {
             }
         });
     }
-}
 
-fn place_window(position: Point) {
-    Platform::get().with_window(Platform::window_id(), move |window| {
-        window.set_outer_position(LogicalPosition::new(position.x, position.y));
-    });
+    fn place_window(&self, position: Point) {
+        let load = Rc::clone(&self.load);
+        let marks = Arc::clone(&self.marks);
+        Platform::get().with_window(Platform::window_id(), move |window| {
+            marks.placed();
+            timed(&load, Work::Place, || {
+                window.set_outer_position(LogicalPosition::new(position.x, position.y));
+            });
+        });
+    }
 }
 
 impl App for Puddle {
     fn render(&self) -> impl IntoElement {
-        let life = use_hook(|| Life::new(Rc::clone(&self.screen)));
+        let life = use_hook(|| Life::new(Rc::clone(&self.screen), Arc::clone(&self.marks)));
+        let load = Rc::clone(&life.load);
         let typeface = use_hook(snore_typeface);
         let scene = use_state(|| None::<Scene>);
         use_hook(|| {
@@ -153,7 +176,9 @@ impl App for Puddle {
                 {
                     canvas.save();
                     canvas.translate((origin.x, origin.y));
-                    draw(canvas, &scene.figure, scene.mode, typeface.as_ref());
+                    timed(&load, Work::Draw, || {
+                        draw(canvas, &scene.figure, scene.mode, typeface.as_ref());
+                    });
                     canvas.restore();
                 }
             }))
