@@ -144,4 +144,10 @@ mod tests {
     fn the_broken_link_is_the_tick_when_a_redraw_has_no_tick_after_it() {
         assert_eq!(broken_link_at_a_stall(marks(4, 5, 3)), BrokenLink::Tick);
     }
+
+    // ティックのあとに再描画を頼んでいないとき、切れた場所はループである。
+    #[test]
+    fn the_broken_link_is_the_loop_when_a_tick_has_no_request_after_it() {
+        assert_eq!(broken_link_at_a_stall(marks(4, 5, 6)), BrokenLink::Loop);
+    }
 }
