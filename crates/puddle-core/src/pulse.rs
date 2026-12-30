@@ -47,6 +47,11 @@ pub enum Pulse {
         /// The marks at the time of the stall.
         marks: FrameMarks,
     },
+    /// The limit passed again while the loop still stood still.
+    StillStalled {
+        /// The step that still did not come.
+        link: BrokenLink,
+    },
     /// A step of the loop happened after a stall.
     Resumed {
         /// The time for which the loop stood still.
@@ -59,7 +64,7 @@ pub struct StallWatch {
     limit: Duration,
     marks: FrameMarks,
     moved_at: Duration,
-    stalled: bool,
+    reported_at: Option<Duration>,
 }
 
 impl StallWatch {
@@ -70,7 +75,7 @@ impl StallWatch {
             limit,
             marks: FrameMarks::default(),
             moved_at: Duration::ZERO,
-            stalled: false,
+            reported_at: None,
         }
     }
 
@@ -80,15 +85,16 @@ impl StallWatch {
             let after = now.saturating_sub(self.moved_at);
             self.marks = marks;
             self.moved_at = now;
-            return std::mem::take(&mut self.stalled).then_some(Pulse::Resumed { after });
+            return self.reported_at.take().map(|_| Pulse::Resumed { after });
         }
-        if self.stalled || now.saturating_sub(self.moved_at) < self.limit {
+        let waited_since = self.reported_at.unwrap_or(self.moved_at);
+        if now.saturating_sub(waited_since) < self.limit {
             return None;
         }
-        self.stalled = true;
-        Some(Pulse::Stalled {
-            link: marks.broken_link(),
-            marks,
+        let link = marks.broken_link();
+        Some(match self.reported_at.replace(now) {
+            None => Pulse::Stalled { link, marks },
+            Some(_) => Pulse::StillStalled { link },
         })
     }
 }
@@ -131,7 +137,7 @@ mod tests {
             watch.observe(s(5), marks(1, 2, 3)),
             Some(Pulse::Stalled { .. })
         ));
-        assert_eq!(watch.observe(s(60), marks(1, 2, 3)), None);
+        assert_eq!(watch.observe(s(9), marks(1, 2, 3)), None);
     }
 
     fn broken_link_at_a_stall(marks: FrameMarks) -> BrokenLink {
@@ -165,6 +171,28 @@ mod tests {
     #[test]
     fn the_broken_link_is_the_loop_when_it_never_asked_for_a_redraw() {
         assert_eq!(broken_link_at_a_stall(marks(0, 0, 0)), BrokenLink::Loop);
+    }
+
+    // 停止が続く間は、上限の時間ごとに、停止が続いていることが報告される。
+    #[test]
+    fn a_lasting_stall_is_reported_again_each_time_the_limit_passes() {
+        let mut watch = StallWatch::new(LIMIT);
+        watch.observe(s(0), marks(4, 2, 3));
+        watch.observe(s(5), marks(4, 2, 3));
+        assert_eq!(watch.observe(s(9), marks(4, 2, 3)), None);
+        assert_eq!(
+            watch.observe(s(10), marks(4, 2, 3)),
+            Some(Pulse::StillStalled {
+                link: BrokenLink::Redraw
+            })
+        );
+        assert_eq!(watch.observe(s(14), marks(4, 2, 3)), None);
+        assert_eq!(
+            watch.observe(s(15), marks(4, 2, 3)),
+            Some(Pulse::StillStalled {
+                link: BrokenLink::Redraw
+            })
+        );
     }
 
     // 停止のあとにフレームが進むと、再開が1回報告される。
