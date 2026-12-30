@@ -11,6 +11,7 @@ mod mode;
 mod movement;
 mod perlin;
 mod pointer;
+mod pulse;
 mod random;
 mod sensor;
 mod state;
