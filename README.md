@@ -11,6 +11,12 @@ cargo run -p puddle --release
 
 To quit, right-click the tray icon and choose "終了".
 
+## Drawing
+
+Puddle draws up to 30 frames each second.
+It draws with the software renderer of Freya.
+To draw with OpenGL, set the environment variable `FREYA_RENDERER` to `opengl`.
+
 ## Log
 
 Puddle writes a log to `%LOCALAPPDATA%\puddle\puddle.log`. The times are in UTC.
