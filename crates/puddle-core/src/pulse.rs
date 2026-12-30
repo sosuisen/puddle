@@ -161,6 +161,12 @@ mod tests {
         assert_eq!(broken_link_at_a_stall(marks(4, 5, 6)), BrokenLink::Loop);
     }
 
+    // ループがまだ1回も再描画を頼んでいないとき、切れた場所はループである。
+    #[test]
+    fn the_broken_link_is_the_loop_when_it_never_asked_for_a_redraw() {
+        assert_eq!(broken_link_at_a_stall(marks(0, 0, 0)), BrokenLink::Loop);
+    }
+
     // 停止のあとにフレームが進むと、再開が1回報告される。
     #[test]
     fn a_resume_is_reported_once_when_a_step_happens_after_a_stall() {
