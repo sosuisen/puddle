@@ -167,6 +167,28 @@ mod tests {
         assert_eq!(broken_link_at_a_stall(marks(0, 0, 0)), BrokenLink::Loop);
     }
 
+    // 停止が続く間は、上限の時間ごとに、停止が続いていることが報告される。
+    #[test]
+    fn a_lasting_stall_is_reported_again_each_time_the_limit_passes() {
+        let mut watch = StallWatch::new(LIMIT);
+        watch.observe(s(0), marks(4, 2, 3));
+        watch.observe(s(5), marks(4, 2, 3));
+        assert_eq!(watch.observe(s(9), marks(4, 2, 3)), None);
+        assert_eq!(
+            watch.observe(s(10), marks(4, 2, 3)),
+            Some(Pulse::StillStalled {
+                link: BrokenLink::Redraw
+            })
+        );
+        assert_eq!(watch.observe(s(14), marks(4, 2, 3)), None);
+        assert_eq!(
+            watch.observe(s(15), marks(4, 2, 3)),
+            Some(Pulse::StillStalled {
+                link: BrokenLink::Redraw
+            })
+        );
+    }
+
     // 停止のあとにフレームが進むと、再開が1回報告される。
     #[test]
     fn a_resume_is_reported_once_when_a_step_happens_after_a_stall() {
