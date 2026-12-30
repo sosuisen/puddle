@@ -47,6 +47,11 @@ pub enum Pulse {
         /// The marks at the time of the stall.
         marks: FrameMarks,
     },
+    /// A step of the loop happened after a stall.
+    Resumed {
+        /// The time for which the loop stood still.
+        after: Duration,
+    },
 }
 
 /// Watches the frame loop from outside and tells when it stops.
@@ -72,9 +77,10 @@ impl StallWatch {
     /// Returns the change in the health of the loop, if there is one.
     pub fn observe(&mut self, now: Duration, marks: FrameMarks) -> Option<Pulse> {
         if marks != self.marks {
+            let after = now.saturating_sub(self.moved_at);
             self.marks = marks;
             self.moved_at = now;
-            return None;
+            return std::mem::take(&mut self.stalled).then_some(Pulse::Resumed { after });
         }
         if self.stalled || now.saturating_sub(self.moved_at) < self.limit {
             return None;
