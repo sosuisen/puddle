@@ -47,6 +47,11 @@ pub enum Pulse {
         /// The marks at the time of the stall.
         marks: FrameMarks,
     },
+    /// The limit passed again while the loop still stood still.
+    StillStalled {
+        /// The step that still did not come.
+        link: BrokenLink,
+    },
     /// A step of the loop happened after a stall.
     Resumed {
         /// The time for which the loop stood still.
@@ -59,7 +64,7 @@ pub struct StallWatch {
     limit: Duration,
     marks: FrameMarks,
     moved_at: Duration,
-    stalled: bool,
+    reported_at: Option<Duration>,
 }
 
 impl StallWatch {
@@ -70,7 +75,7 @@ impl StallWatch {
             limit,
             marks: FrameMarks::default(),
             moved_at: Duration::ZERO,
-            stalled: false,
+            reported_at: None,
         }
     }
 
@@ -80,15 +85,16 @@ impl StallWatch {
             let after = now.saturating_sub(self.moved_at);
             self.marks = marks;
             self.moved_at = now;
-            return std::mem::take(&mut self.stalled).then_some(Pulse::Resumed { after });
+            return self.reported_at.take().map(|_| Pulse::Resumed { after });
         }
-        if self.stalled || now.saturating_sub(self.moved_at) < self.limit {
+        let waited_since = self.reported_at.unwrap_or(self.moved_at);
+        if now.saturating_sub(waited_since) < self.limit {
             return None;
         }
-        self.stalled = true;
-        Some(Pulse::Stalled {
-            link: marks.broken_link(),
-            marks,
+        let link = marks.broken_link();
+        Some(match self.reported_at.replace(now) {
+            None => Pulse::Stalled { link, marks },
+            Some(_) => Pulse::StillStalled { link },
         })
     }
 }
@@ -131,7 +137,7 @@ mod tests {
             watch.observe(s(5), marks(1, 2, 3)),
             Some(Pulse::Stalled { .. })
         ));
-        assert_eq!(watch.observe(s(60), marks(1, 2, 3)), None);
+        assert_eq!(watch.observe(s(9), marks(1, 2, 3)), None);
     }
 
     fn broken_link_at_a_stall(marks: FrameMarks) -> BrokenLink {
