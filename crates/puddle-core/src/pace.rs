@@ -49,4 +49,13 @@ mod tests {
         assert_eq!(pace.rest(ms(1010)), ms(30));
         assert_eq!(pace.rest(ms(1045)), ms(35));
     }
+
+    // 遅れて来たフレームは待たず、次の間隔はそのフレームから数える。
+    #[test]
+    fn a_late_frame_does_not_wait_and_the_next_interval_starts_from_it() {
+        let mut pace = Pace::new(INTERVAL);
+        pace.rest(ms(1000));
+        assert_eq!(pace.rest(ms(1500)), Duration::ZERO);
+        assert_eq!(pace.rest(ms(1510)), ms(30));
+    }
 }
