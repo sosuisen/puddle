@@ -1,7 +1,41 @@
+use std::time::Duration;
+
+/// The order of the last steps of the frame loop.
+///
+/// Each field holds a number from one shared counter that grows with every step.
+/// A larger number means a later step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FrameMarks {
+    /// The last time that the loop asked for a redraw.
+    pub requested: u64,
+    /// The last time that the window was redrawn.
+    pub redrawn: u64,
+    /// The last time that the loop received a tick.
+    pub ticked: u64,
+}
+
+/// A change in the health of the frame loop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pulse {}
+
+/// Watches the frame loop from outside and tells when it stops.
+pub struct StallWatch {}
+
+impl StallWatch {
+    /// Creates a watch that reports a stall when no step happens for `limit`.
+    #[must_use]
+    pub const fn new(_limit: Duration) -> Self {
+        Self {}
+    }
+
+    /// Returns the change in the health of the loop, if there is one.
+    pub const fn observe(&mut self, _now: Duration, _marks: FrameMarks) -> Option<Pulse> {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use super::*;
 
     const LIMIT: Duration = Duration::from_secs(5);
