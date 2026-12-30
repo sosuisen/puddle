@@ -6,6 +6,7 @@
 mod alarms;
 mod amoeba;
 mod geometry;
+mod load;
 mod mascot;
 mod mode;
 mod movement;
