@@ -1,3 +1,41 @@
+use std::time::Duration;
+
+/// What the frame loop did in one period.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct LoadReport {
+    /// The number of frames.
+    pub frames: u32,
+}
+
+/// Adds up the work of the frame loop and reports it once per period.
+pub struct Load {
+    period: Duration,
+    started: Duration,
+    report: LoadReport,
+}
+
+impl Load {
+    /// Creates a load that reports once per `period`.
+    #[must_use]
+    pub fn new(period: Duration) -> Self {
+        Self {
+            period,
+            started: Duration::ZERO,
+            report: LoadReport::default(),
+        }
+    }
+
+    /// Counts a frame, and returns the report of the period if the period ended.
+    pub fn frame(&mut self, now: Duration) -> Option<LoadReport> {
+        self.report.frames += 1;
+        if now.saturating_sub(self.started) < self.period {
+            return None;
+        }
+        self.started = now;
+        Some(std::mem::take(&mut self.report))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
