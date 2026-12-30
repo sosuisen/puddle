@@ -21,14 +21,18 @@ pub enum BrokenLink {
     Redraw,
     /// The window was redrawn, and the tick did not reach the loop.
     Tick,
+    /// The tick reached the loop, and the loop did not ask for the next redraw.
+    Loop,
 }
 
 impl FrameMarks {
     const fn broken_link(self) -> BrokenLink {
         if self.requested > self.redrawn {
             BrokenLink::Redraw
-        } else {
+        } else if self.redrawn > self.ticked {
             BrokenLink::Tick
+        } else {
+            BrokenLink::Loop
         }
     }
 }
