@@ -23,6 +23,7 @@ pub use geometry::{Point, Size};
 pub use load::{Load, LoadReport, Work, WorkLoad};
 pub use mascot::Mascot;
 pub use mode::Mode;
+pub use pace::Pace;
 pub use pulse::{BrokenLink, FrameMarks, Pulse, StallWatch};
 pub use random::Random;
 pub use sensor::{SampleArea, ScreenColor, luma, sample_area};
