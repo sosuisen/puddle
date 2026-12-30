@@ -10,6 +10,7 @@ mod load;
 mod mascot;
 mod mode;
 mod movement;
+mod pace;
 mod perlin;
 mod pointer;
 mod pulse;
