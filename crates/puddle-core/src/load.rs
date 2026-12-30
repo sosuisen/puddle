@@ -78,4 +78,36 @@ mod tests {
         let second = load.frame(s(60)).expect("the period ended");
         assert_eq!(second.longest_gap, s(23));
     }
+
+    const fn ms(value: u64) -> Duration {
+        Duration::from_millis(value)
+    }
+
+    // 処理の種類ごとに、回数、合計の時間、最大の時間が報告される。
+    #[test]
+    fn the_count_the_total_and_the_longest_time_are_reported_for_each_work() {
+        let mut load = Load::new(PERIOD);
+        load.spent(Work::Sense, ms(3));
+        load.spent(Work::Draw, ms(1));
+        load.spent(Work::Sense, ms(40));
+        load.spent(Work::Sense, ms(2));
+        let report = load.frame(s(30)).expect("the period ended");
+        assert_eq!(
+            report.work(Work::Sense),
+            WorkLoad {
+                count: 3,
+                total: ms(45),
+                longest: ms(40),
+            }
+        );
+        assert_eq!(
+            report.work(Work::Draw),
+            WorkLoad {
+                count: 1,
+                total: ms(1),
+                longest: ms(1),
+            }
+        );
+        assert_eq!(report.work(Work::Place), WorkLoad::default());
+    }
 }
