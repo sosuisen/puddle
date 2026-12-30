@@ -99,4 +99,19 @@ mod tests {
         ));
         assert_eq!(watch.observe(s(60), marks(1, 2, 3)), None);
     }
+
+    fn broken_link_at_a_stall(marks: FrameMarks) -> BrokenLink {
+        let mut watch = StallWatch::new(LIMIT);
+        watch.observe(s(0), marks);
+        match watch.observe(LIMIT, marks) {
+            Some(Pulse::Stalled { link, .. }) => link,
+            other => panic!("expected a stall, got {other:?}"),
+        }
+    }
+
+    // 頼んだ再描画がまだ行われていないとき、切れた場所は再描画である。
+    #[test]
+    fn the_broken_link_is_the_redraw_when_a_request_has_no_redraw_after_it() {
+        assert_eq!(broken_link_at_a_stall(marks(4, 2, 3)), BrokenLink::Redraw);
+    }
 }
