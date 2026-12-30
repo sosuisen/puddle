@@ -6,7 +6,7 @@ use std::{
 };
 
 use freya::{prelude::*, winit::dpi::LogicalPosition};
-use puddle_core::{Figure, Load, Mascot, Mode, Point, Random, Work};
+use puddle_core::{Figure, Load, Mascot, Mode, Pace, Point, Random, Work};
 
 use crate::{
     draw::{draw, snore_typeface},
@@ -17,6 +17,10 @@ use crate::{
 const SENSE_INTERVAL: Duration = Duration::from_millis(500);
 const SCREEN_CHECK_INTERVAL: Duration = Duration::from_secs(5);
 const LOAD_PERIOD: Duration = Duration::from_secs(60);
+const FRAMES_PER_SECOND: u32 = 30;
+const FRAME_INTERVAL: Duration = Duration::from_secs(1)
+    .checked_div(FRAMES_PER_SECOND)
+    .unwrap();
 const FORCE_SLEEP_KEY: &str = "s";
 
 pub(crate) struct Puddle {
@@ -86,11 +90,13 @@ impl Life {
         let mut next_sense = Duration::ZERO;
         let mut next_screen_check = Duration::ZERO;
         let mut cpu = CpuMeter::start();
+        let mut pace = Pace::new(FRAME_INTERVAL);
         loop {
             self.marks.requested();
             window.request_redraw();
             ticker.tick().await;
             self.marks.ticked();
+            timer(pace.rest(self.now())).await;
             let now = self.now();
             let report = self.load.borrow_mut().frame(now);
             if let Some(report) = report {

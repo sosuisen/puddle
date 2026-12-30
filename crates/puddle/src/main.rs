@@ -25,6 +25,8 @@ use crate::{
     watch::{Marks, MarksPlugin},
 };
 
+const RENDERER_VARIABLE: &str = "FREYA_RENDERER";
+
 fn main() {
     log::start();
     let marks = Arc::new(Marks::default());
@@ -42,6 +44,7 @@ fn main() {
         .with_transparency(true)
         .with_background(Color::TRANSPARENT)
         .with_resizable(false)
+        .with_renderer(renderer())
         .with_window_attributes(move |attributes, event_loop| {
             let primary = event_loop
                 .primary_monitor()
@@ -59,6 +62,14 @@ fn main() {
             .with_tray(tray::icon, tray::handle)
             .with_window(window),
     );
+}
+
+fn renderer() -> RendererPreference {
+    if std::env::var_os(RENDERER_VARIABLE).is_some() {
+        RendererPreference::Auto
+    } else {
+        RendererPreference::Software
+    }
 }
 
 fn floating(attributes: WindowAttributes) -> WindowAttributes {
