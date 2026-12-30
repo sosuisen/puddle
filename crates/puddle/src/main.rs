@@ -3,10 +3,12 @@
 
 mod app;
 mod draw;
+mod log;
 mod screen;
 mod tray;
+mod watch;
 
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use freya::{
     prelude::*,
@@ -17,12 +19,23 @@ use freya::{
 };
 use puddle_core::MASCOT_SIZE;
 
-use crate::{app::Puddle, screen::Screen};
+use crate::{
+    app::Puddle,
+    screen::Screen,
+    watch::{Marks, MarksPlugin},
+};
 
 fn main() {
+    log::start();
+    let marks = Arc::new(Marks::default());
+    watch::start(Arc::clone(&marks));
     let screen = Rc::new(Cell::new(None));
     let found = Rc::clone(&screen);
-    let window = WindowConfig::new_app(Puddle { screen })
+    let app = Puddle {
+        screen,
+        marks: Arc::clone(&marks),
+    };
+    let window = WindowConfig::new_app(app)
         .with_title("puddle")
         .with_size(MASCOT_SIZE, MASCOT_SIZE)
         .with_decorations(false)
@@ -42,6 +55,7 @@ fn main() {
         });
     launch(
         LaunchConfig::new()
+            .with_plugin(MarksPlugin(marks))
             .with_tray(tray::icon, tray::handle)
             .with_window(window),
     );

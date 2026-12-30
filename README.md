@@ -11,5 +11,16 @@ cargo run -p puddle --release
 
 To quit, right-click the tray icon and choose "終了".
 
+## Log
+
+Puddle writes a log to `%LOCALAPPDATA%\puddle\puddle.log`. The times are in UTC.
+
+- A `load` line every minute shows the number of frames and the time that each kind of work took.
+- A `the frame loop stopped` line shows that the mascot stopped moving, and which step did not come.
+
+At the start, a log over 1MB is renamed to `puddle.old.log`.
+
+## Notes
+
 The color sensor and the cursor reading work only on Windows.
 On other systems, Puddle acts as if the screen is always bright.
