@@ -154,4 +154,17 @@ mod tests {
     fn the_broken_link_is_the_loop_when_a_tick_has_no_request_after_it() {
         assert_eq!(broken_link_at_a_stall(marks(4, 5, 6)), BrokenLink::Loop);
     }
+
+    // 停止のあとにフレームが進むと、再開が1回報告される。
+    #[test]
+    fn a_resume_is_reported_once_when_a_step_happens_after_a_stall() {
+        let mut watch = StallWatch::new(LIMIT);
+        watch.observe(s(0), marks(1, 2, 3));
+        watch.observe(s(5), marks(1, 2, 3));
+        assert_eq!(
+            watch.observe(s(42), marks(4, 2, 3)),
+            Some(Pulse::Resumed { after: s(42) })
+        );
+        assert_eq!(watch.observe(s(43), marks(4, 5, 6)), None);
+    }
 }
