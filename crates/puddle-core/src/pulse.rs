@@ -16,21 +16,46 @@ pub struct FrameMarks {
 
 /// A change in the health of the frame loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pulse {}
+pub enum Pulse {
+    /// No step of the loop happened for the limit.
+    Stalled {
+        /// The marks at the time of the stall.
+        marks: FrameMarks,
+    },
+}
 
 /// Watches the frame loop from outside and tells when it stops.
-pub struct StallWatch {}
+pub struct StallWatch {
+    limit: Duration,
+    marks: FrameMarks,
+    moved_at: Duration,
+    stalled: bool,
+}
 
 impl StallWatch {
     /// Creates a watch that reports a stall when no step happens for `limit`.
     #[must_use]
-    pub const fn new(_limit: Duration) -> Self {
-        Self {}
+    pub fn new(limit: Duration) -> Self {
+        Self {
+            limit,
+            marks: FrameMarks::default(),
+            moved_at: Duration::ZERO,
+            stalled: false,
+        }
     }
 
     /// Returns the change in the health of the loop, if there is one.
-    pub const fn observe(&mut self, _now: Duration, _marks: FrameMarks) -> Option<Pulse> {
-        None
+    pub fn observe(&mut self, now: Duration, marks: FrameMarks) -> Option<Pulse> {
+        if marks != self.marks {
+            self.marks = marks;
+            self.moved_at = now;
+            return None;
+        }
+        if self.stalled || now.saturating_sub(self.moved_at) < self.limit {
+            return None;
+        }
+        self.stalled = true;
+        Some(Pulse::Stalled { marks })
     }
 }
 
