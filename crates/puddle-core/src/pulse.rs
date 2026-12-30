@@ -19,6 +19,18 @@ pub struct FrameMarks {
 pub enum BrokenLink {
     /// The loop asked for a redraw, and the redraw did not come.
     Redraw,
+    /// The window was redrawn, and the tick did not reach the loop.
+    Tick,
+}
+
+impl FrameMarks {
+    const fn broken_link(self) -> BrokenLink {
+        if self.requested > self.redrawn {
+            BrokenLink::Redraw
+        } else {
+            BrokenLink::Tick
+        }
+    }
 }
 
 /// A change in the health of the frame loop.
@@ -65,7 +77,7 @@ impl StallWatch {
         }
         self.stalled = true;
         Some(Pulse::Stalled {
-            link: BrokenLink::Redraw,
+            link: marks.broken_link(),
             marks,
         })
     }
