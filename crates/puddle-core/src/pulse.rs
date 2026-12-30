@@ -126,4 +126,10 @@ mod tests {
     fn the_broken_link_is_the_redraw_when_a_request_has_no_redraw_after_it() {
         assert_eq!(broken_link_at_a_stall(marks(4, 2, 3)), BrokenLink::Redraw);
     }
+
+    // 再描画のあとにティックが届いていないとき、切れた場所はティックである。
+    #[test]
+    fn the_broken_link_is_the_tick_when_a_redraw_has_no_tick_after_it() {
+        assert_eq!(broken_link_at_a_stall(marks(4, 5, 3)), BrokenLink::Tick);
+    }
 }
