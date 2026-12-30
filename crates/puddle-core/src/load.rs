@@ -5,12 +5,15 @@ use std::time::Duration;
 pub struct LoadReport {
     /// The number of frames.
     pub frames: u32,
+    /// The longest time between two frames.
+    pub longest_gap: Duration,
 }
 
 /// Adds up the work of the frame loop and reports it once per period.
 pub struct Load {
     period: Duration,
     started: Duration,
+    last_frame: Option<Duration>,
     report: LoadReport,
 }
 
@@ -21,6 +24,7 @@ impl Load {
         Self {
             period,
             started: Duration::ZERO,
+            last_frame: None,
             report: LoadReport::default(),
         }
     }
@@ -28,6 +32,10 @@ impl Load {
     /// Counts a frame, and returns the report of the period if the period ended.
     pub fn frame(&mut self, now: Duration) -> Option<LoadReport> {
         self.report.frames += 1;
+        if let Some(last) = self.last_frame.replace(now) {
+            let gap = now.saturating_sub(last);
+            self.report.longest_gap = self.report.longest_gap.max(gap);
+        }
         if now.saturating_sub(self.started) < self.period {
             return None;
         }
