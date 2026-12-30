@@ -34,4 +34,13 @@ mod tests {
         let mut pace = Pace::new(INTERVAL);
         assert_eq!(pace.rest(ms(1000)), Duration::ZERO);
     }
+
+    // 間隔より早く来たフレームは、残りの時間を待つ。
+    #[test]
+    fn a_frame_that_comes_early_waits_for_the_rest_of_the_interval() {
+        let mut pace = Pace::new(INTERVAL);
+        pace.rest(ms(1000));
+        assert_eq!(pace.rest(ms(1010)), ms(30));
+        assert_eq!(pace.rest(ms(1045)), ms(35));
+    }
 }
