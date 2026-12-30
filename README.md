@@ -17,6 +17,7 @@ Puddle writes a log to `%LOCALAPPDATA%\puddle\puddle.log`. The times are in UTC.
 
 - A `load` line every minute shows the number of frames and the time that each kind of work took.
 - A `the frame loop stopped` line shows that the mascot stopped moving, and which step did not come.
+- When the redraw is the step that did not come, Puddle asks for it again each second.
 
 At the start, a log over 1MB is renamed to `puddle.old.log`.
 
