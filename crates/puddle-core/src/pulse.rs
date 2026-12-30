@@ -14,11 +14,20 @@ pub struct FrameMarks {
     pub ticked: u64,
 }
 
+/// The step of the frame loop that did not follow the step before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BrokenLink {
+    /// The loop asked for a redraw, and the redraw did not come.
+    Redraw,
+}
+
 /// A change in the health of the frame loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pulse {
     /// No step of the loop happened for the limit.
     Stalled {
+        /// The step that did not come.
+        link: BrokenLink,
         /// The marks at the time of the stall.
         marks: FrameMarks,
     },
@@ -55,7 +64,10 @@ impl StallWatch {
             return None;
         }
         self.stalled = true;
-        Some(Pulse::Stalled { marks })
+        Some(Pulse::Stalled {
+            link: BrokenLink::Redraw,
+            marks,
+        })
     }
 }
 
