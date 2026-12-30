@@ -61,4 +61,17 @@ mod tests {
         assert_eq!(watch.observe(s(8), marks(7, 8, 9)), None);
         assert_eq!(watch.observe(s(12), marks(10, 11, 12)), None);
     }
+
+    // フレームが上限の時間進まないと、停止が1回だけ報告される。
+    #[test]
+    fn a_stall_is_reported_once_when_no_step_happens_for_the_limit() {
+        let mut watch = StallWatch::new(LIMIT);
+        assert_eq!(watch.observe(s(0), marks(1, 2, 3)), None);
+        assert_eq!(watch.observe(s(4), marks(1, 2, 3)), None);
+        assert!(matches!(
+            watch.observe(s(5), marks(1, 2, 3)),
+            Some(Pulse::Stalled { .. })
+        ));
+        assert_eq!(watch.observe(s(60), marks(1, 2, 3)), None);
+    }
 }
