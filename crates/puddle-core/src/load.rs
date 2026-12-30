@@ -56,4 +56,18 @@ mod tests {
         assert_eq!(load.frame(s(59)).map(|report| report.frames), None);
         assert_eq!(load.frame(s(61)).map(|report| report.frames), Some(2));
     }
+
+    // フレームの間隔の最大が報告される。前の区切りの最後のフレームからの間隔も数える。
+    #[test]
+    fn the_longest_gap_between_frames_is_reported() {
+        let mut load = Load::new(PERIOD);
+        load.frame(s(1));
+        load.frame(s(4));
+        load.frame(s(6));
+        let first = load.frame(s(30)).expect("the period ended");
+        assert_eq!(first.longest_gap, s(24));
+        load.frame(s(37));
+        let second = load.frame(s(60)).expect("the period ended");
+        assert_eq!(second.longest_gap, s(23));
+    }
 }
