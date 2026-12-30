@@ -1,5 +1,34 @@
 use std::time::Duration;
 
+/// A kind of work that the shell does for the frame loop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Work {
+    /// Reading the screen color.
+    Sense,
+    /// Computing one frame of the mascot.
+    Step,
+    /// Moving the window.
+    Place,
+    /// Drawing the figure.
+    Draw,
+}
+
+impl Work {
+    /// Every kind of work.
+    pub const ALL: [Self; 4] = [Self::Sense, Self::Step, Self::Place, Self::Draw];
+}
+
+/// The time that one kind of work took in one period.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WorkLoad {
+    /// The number of times that the work ran.
+    pub count: u32,
+    /// The sum of the times.
+    pub total: Duration,
+    /// The longest single time.
+    pub longest: Duration,
+}
+
 /// What the frame loop did in one period.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct LoadReport {
@@ -7,6 +36,15 @@ pub struct LoadReport {
     pub frames: u32,
     /// The longest time between two frames.
     pub longest_gap: Duration,
+    works: [WorkLoad; Work::ALL.len()],
+}
+
+impl LoadReport {
+    /// Returns the time that `work` took.
+    #[must_use]
+    pub const fn work(&self, work: Work) -> WorkLoad {
+        self.works[work as usize]
+    }
 }
 
 /// Adds up the work of the frame loop and reports it once per period.
@@ -27,6 +65,14 @@ impl Load {
             last_frame: None,
             report: LoadReport::default(),
         }
+    }
+
+    /// Adds one run of `work` that took `time`.
+    pub fn spent(&mut self, work: Work, time: Duration) {
+        let load = &mut self.report.works[work as usize];
+        load.count += 1;
+        load.total += time;
+        load.longest = load.longest.max(time);
     }
 
     /// Counts a frame, and returns the report of the period if the period ended.
